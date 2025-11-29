@@ -38,9 +38,10 @@ class _MyAppState extends State<MyApp> {
     );
 
     // 🔁 Jalankan background auto-sync tiap 1 menit
-    syncTimer = Timer.periodic(const Duration(minutes: 1), (_) async {
+    syncTimer = Timer.periodic(const Duration(seconds: 15), (_) async {
       if (isOnline) {
-        await TransactionSyncService.sync();
+        print("Runnnnnn...");
+        await TransactionSyncService.runSmartSync();
         await ProductSyncService().sync();
       }
     });
