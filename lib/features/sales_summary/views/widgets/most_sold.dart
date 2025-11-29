@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 class ProdukTerlarisWidget extends StatelessWidget {
   final String namaProduk;
   final int jumlahTerjual;
+  final int number;
+  final Color headColor;
   final String? imageUrl;
 
   const ProdukTerlarisWidget({
     super.key,
     required this.namaProduk,
     required this.jumlahTerjual,
+    required this.number,
+    required this.headColor,
     this.imageUrl,
   });
 
@@ -32,14 +36,13 @@ class ProdukTerlarisWidget extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: imageUrl != null
-                ? Image.network(
-                    imageUrl!,
-                    width: 56,
-                    height: 56,
-                    fit: BoxFit.cover,
-                  )
-                : Container(width: 56, height: 56, color: Colors.grey[300]),
+            child: Container(
+              width: 36,
+              height: 36,
+              color: headColor,
+              alignment: Alignment.center,
+              child: Text("$number", style: TextStyle(color: Colors.white)),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

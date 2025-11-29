@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:warung_ku/features/transaction/services/receipt_pdf_service.dart';
+import 'package:warung_ku/features/transaction/services/transaction_sync_service.dart';
 import '../services/local_service.dart';
 import '../models/product.dart';
 import 'widgets/add_product_dialog.dart';
@@ -93,6 +94,7 @@ class _TransactionPageState extends State<TransactionPage> {
         transactionId: trxId,
       );
 
+      await TransactionSyncService.runSmartSync();
       await Printing.layoutPdf(onLayout: (_) => pdfBytes);
       setState(() => cart.clear());
     } catch (e) {
