@@ -1,11 +1,54 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
+import 'package:warung_ku/features/home/cubit/home_cubit.dart';
+import 'package:warung_ku/features/product_catalog/services/product_sync_service.dart';
 import 'package:warung_ku/features/product_catalog/views/product_catalog_page.dart';
 import 'package:warung_ku/features/sales_summary/views/sales_summary_page.dart';
 import 'package:warung_ku/features/stock_alert/views/pages/stock_alert_page.dart';
+import 'package:warung_ku/features/transaction/services/transaction_sync_service.dart';
 import 'package:warung_ku/features/transaction/views/transaction_page.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  bool isOnline = true;
+  Timer? syncTimer;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // 🔄 Cek status internet
+    InternetConnection().onStatusChange.listen(
+      (status) => setState(() {
+        isOnline = status == InternetStatus.connected;
+      }),
+    );
+
+    // 🔁 Jalankan background auto-sync tiap 1 menit
+    syncTimer = Timer.periodic(const Duration(seconds: 15), (_) async {
+      if (isOnline) {
+        print("Runnnnnn...");
+        await TransactionSyncService.runSmartSync();
+        await ProductSyncService().sync();
+        if (mounted) BlocProvider.of<HomeCubit>(context).loadStats();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    syncTimer?.cancel();
+    super.dispose();
+  }
 
   Widget buildMenu({
     required IconData icon,
@@ -104,28 +147,32 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 26),
 
                 // Quick Stats
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    _InfoCard(
-                      title: "Total Produk",
-                      value: "36",
-                      icon: Icons.inventory_2_outlined,
-                      iconColor: Colors.blue,
-                    ),
-                    _InfoCard(
-                      title: "Transaksi Hari Ini",
-                      value: "12",
-                      icon: Icons.receipt_long_outlined,
-                      iconColor: Colors.green,
-                    ),
-                    _InfoCard(
-                      title: "Stok Tipis",
-                      value: "5",
-                      icon: Icons.warning_amber_outlined,
-                      iconColor: Colors.red,
-                    ),
-                  ],
+                BlocBuilder<HomeCubit, HomeState>(
+                  builder: (context, state) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _InfoCard(
+                          title: "Total Produk",
+                          value: "${state.totalProducts}",
+                          icon: Icons.inventory_2_outlined,
+                          iconColor: Colors.blue,
+                        ),
+                        _InfoCard(
+                          title: "Transaksi Hari Ini",
+                          value: "${state.totalTransactionsToday}",
+                          icon: Icons.receipt_long_outlined,
+                          iconColor: Colors.green,
+                        ),
+                        _InfoCard(
+                          title: "Stok Tipis",
+                          value: "${state.lowStock}",
+                          icon: Icons.warning_amber_outlined,
+                          iconColor: Colors.red,
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
