@@ -1,13 +1,13 @@
 class StockAlertModel {
   final String productName;
   final int stock;
-  final int minStock;
 
-  StockAlertModel({
-    required this.productName,
-    required this.stock,
-    required this.minStock,
-  });
+  StockAlertModel({required this.productName, required this.stock});
 
-  bool get isLowStock => stock <= minStock;
+  factory StockAlertModel.fromMap(Map<String, dynamic> map) {
+    return StockAlertModel(
+      productName: map['nama'] as String,
+      stock: map['stok'] as int,
+    );
+  }
 }

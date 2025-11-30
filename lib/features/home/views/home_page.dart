@@ -26,6 +26,9 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
 
+    BlocProvider.of<HomeCubit>(context).loadStats();
+    periodicFunction();
+
     // 🔄 Cek status internet
     InternetConnection().onStatusChange.listen(
       (status) => setState(() {
@@ -35,12 +38,9 @@ class _HomePageState extends State<HomePage> {
 
     // 🔁 Jalankan background auto-sync tiap 1 menit
     syncTimer = Timer.periodic(const Duration(seconds: 15), (_) async {
-      if (isOnline) {
-        print("Runnnnnn...");
-        await TransactionSyncService.runSmartSync();
-        await ProductSyncService().sync();
-        if (mounted) BlocProvider.of<HomeCubit>(context).loadStats();
-      }
+      print("Runnnnnn...");
+      if (mounted) BlocProvider.of<HomeCubit>(context).loadStats();
+      if (isOnline) periodicFunction();
     });
   }
 
@@ -48,6 +48,15 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     syncTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> periodicFunction() async {
+    try {
+      await TransactionSyncService.runSmartSync();
+      await ProductSyncService().sync();
+    } catch (e) {
+      print(e);
+    }
   }
 
   Widget buildMenu({
@@ -202,23 +211,33 @@ class _HomePageState extends State<HomePage> {
                     title: "Katalog Produk",
                     icon: Icons.inventory_2,
                     color: Colors.blue,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const ProductCatalogPage(),
-                      ),
-                    ),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ProductCatalogPage(),
+                        ),
+                      );
+                      if (context.mounted) {
+                        context.read<HomeCubit>().loadStats();
+                      }
+                    },
                   ),
                   buildMenu(
                     title: "Transaksi",
                     icon: Icons.point_of_sale,
                     color: Colors.green,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const TransactionPage(),
-                      ),
-                    ),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const TransactionPage(),
+                        ),
+                      );
+                      if (context.mounted) {
+                        context.read<HomeCubit>().loadStats();
+                      }
+                    },
                   ),
                   buildMenu(
                     title: "Ringkasan Penjualan",
@@ -231,14 +250,24 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ),
-                  buildMenu(
-                    title: "Peringatan Stok",
-                    icon: Icons.warning_amber_rounded,
-                    color: Colors.red,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const StockAlertPage()),
-                    ),
+                  BlocBuilder<HomeCubit, HomeState>(
+                    builder: (context, state) {
+                      return Badge.count(
+                        count: state.lowStock,
+                        isLabelVisible: state.lowStock > 0,
+                        child: buildMenu(
+                          title: "Peringatan Stok",
+                          icon: Icons.warning_amber_rounded,
+                          color: Colors.red,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const StockAlertPage(),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
