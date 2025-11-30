@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:warung_ku/features/stock_alert/cubit/stock_alert_cubit.dart';
-import 'package:warung_ku/features/stock_alert/models/stock_alert_model.dart';
 
 class StockAlertPage extends StatelessWidget {
   const StockAlertPage({super.key});
@@ -27,25 +26,16 @@ class StockAlertPage extends StatelessWidget {
               itemCount: state.products.length,
               itemBuilder: (_, i) {
                 final p = state.products[i];
-                final isLow = true;
                 return Card(
                   margin: const EdgeInsets.all(10),
                   child: ListTile(
-                    leading: Icon(
-                      isLow ? Icons.warning : Icons.check_circle,
-                      color: isLow ? Colors.red : Colors.green,
-                    ),
+                    leading: Icon(Icons.warning, color: Colors.red),
                     title: Text(p.productName),
                     subtitle: Text("Stock: ${p.stock}"),
-                    trailing: isLow
-                        ? const Text(
-                            "LOW STOCK",
-                            style: TextStyle(color: Colors.red),
-                          )
-                        : const Text(
-                            "OK",
-                            style: TextStyle(color: Colors.green),
-                          ),
+                    trailing: const Text(
+                      "LOW STOCK",
+                      style: TextStyle(color: Colors.red),
+                    ),
                   ),
                 );
               },

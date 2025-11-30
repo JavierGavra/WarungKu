@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
+import 'package:warung_ku/core/widgets/local_notification.dart';
 import 'package:warung_ku/features/home/cubit/home_cubit.dart';
 import 'package:warung_ku/features/product_catalog/services/product_sync_service.dart';
 import 'package:warung_ku/features/product_catalog/views/product_catalog_page.dart';
@@ -25,9 +26,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-
-    BlocProvider.of<HomeCubit>(context).loadStats();
-    periodicFunction();
+    init();
 
     // 🔄 Cek status internet
     InternetConnection().onStatusChange.listen(
@@ -48,6 +47,12 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     syncTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> init() async {
+    BlocProvider.of<HomeCubit>(context).loadStats();
+    await LocalNotification.init();
+    periodicFunction();
   }
 
   Future<void> periodicFunction() async {
@@ -156,7 +161,10 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 26),
 
                 // Quick Stats
-                BlocBuilder<HomeCubit, HomeState>(
+                BlocConsumer<HomeCubit, HomeState>(
+                  listener: (context, state) async {
+                    await showNotification(amount: state.lowStock);
+                  },
                   builder: (context, state) {
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -186,7 +194,6 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
-
           const SizedBox(height: 14),
           Expanded(
             child: Container(
